@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>360° Akıllı Park & Amerikan Park Kontrol Paneli | Parıltı San. ve Tic. A.Ş.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top center, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.65);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        .corner-beam {
+            position: absolute;
+            width: 135px;
+            height: 135px;
+            border-radius: 50%;
+            pointer-events: none;
+            transition: all 0.22s ease;
+            filter: blur(18px);
+        }
+        .beam-front-left  { top: 14px; left: 18%; }
+        .beam-front-right { top: 14px; right: 18%; }
+        .beam-rear-left   { bottom: 14px; left: 18%; }
+        .beam-rear-right  { bottom: 14px; right: 18%; }
+
+        @keyframes strobeFlash {
+            0%, 100% { opacity: 1; transform: scale(1.12); }
+            50% { opacity: 0.2; transform: scale(0.92); }
+        }
+        .beam-strobe {
+            animation: strobeFlash 0.28s infinite ease-in-out;
+        }
+
+        @keyframes carDangerPulse {
+            0%, 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.8)); }
+            50% { opacity: 1; transform: scale(1.035); filter: drop-shadow(0 0 36px rgba(244, 63, 94, 1)); }
+        }
+        .animate-car-danger {
+            opacity: 1 !important;
+            animation: carDangerPulse 0.45s infinite ease-in-out;
+        }
+
+        @keyframes collisionAlertFlash {
+            0%, 100% { background-color: rgba(225, 29, 72, 0.24); border-color: rgba(244, 63, 94, 0.85); }
+            50% { background-color: rgba(225, 29, 72, 0.46); border-color: rgba(251, 113, 133, 1); }
+        }
+        .collision-banner-critical {
+            animation: collisionAlertFlash 0.5s infinite ease-in-out;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- BİLDİRİM TOAST KUTUSU -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- ANA KONTEYNER -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
+
+        <!-- ÜST KONTROL BARI -->
+        <header class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-cyan-500/30">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white text-xl shadow-lg shadow-cyan-500/30 shrink-0">
+                    <i class="fa-solid fa-car-side"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold font-orbitron tracking-wide text-white">
+                            360° AKILLI PARK &amp; AMERİKAN PARK
+                        </h1>
+                        <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                            1x HC-SR04 Pro • Aktif Panel
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Geliştirici: <strong class="text-cyan-300 font-semibold">Poyraz Hasan Parıltı</strong> • Proje Ekibi: <span class="text-slate-300 font-medium">Elif Kökden, Duygu Arslan, Murat Efe Akman</span> • Parıltı San. ve Tic. A.Ş.
+                    </p>
+                </div>
+            </div>
+
+            <!-- SAĞ AKSİYON BUTONLARI -->
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+                <button id="serialConnectBtn" onclick="connectArduinoSerial()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/25 transition-all cursor-pointer">
+                    <i class="fa-brands fa-usb"></i>
+                    <span id="serialStatusText">Arduino Bağla (USB)</span>
+                </button>
+
+                <button id="soundToggleBtn" onclick="toggleAudioSystem()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer">
+                    <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+                    <span id="soundBtnText">Ses &amp; Anons: AÇIK</span>
+                </button>
+
+                <button onclick="simulateAccidentButton()" class="px-3.5 py-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/60 text-rose-200 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer">
+                    <i class="fa-solid fa-car-burst text-rose-400"></i>
+                    <span>Kaza Simüle Et (AI Rehber)</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- HIZLI SUNUM SENARYOLARI ÇUBUĞU -->
+        <section class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-300">
+                <i class="fa-solid fa-sliders text-cyan-400"></i>
+                <span>Hızlı Sunum Senaryoları (Tek Sensör):</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="applySingleDistance(120)" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-all cursor-pointer">
+                    <i class="fa-solid fa-shield-check mr-1"></i> Güvenli Seyir (120 cm)
+                </button>
+                <button onclick="applySingleDistance(35)" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold transition-all cursor-pointer">
+                    <i class="fa-solid fa-arrow-trend-up mr-1"></i> Yaklaşma Uyarısı (35 cm)
+                </button>
+                <button onclick="applySingleDistance(11)" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/50 text-rose-300 text-xs font-semibold transition-all cursor-pointer">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Kritik Mesafe (11 cm)
+                </button>
+                <button onclick="applySingleDistance(4)" class="px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-500/50 text-purple-300 text-xs font-semibold transition-all cursor-pointer">
+                    <i class="fa-solid fa-car-burst mr-1"></i> Çarpışma Anı (4 cm)
+                </button>
+            </div>
+        </section>
+
+        <!-- ANA KONTROL IZGARASI -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- SOL PANEL: TEK HC-SR04 SENSÖR KONTROLÜ -->
+            <div class="lg:col-span-4 flex flex-col gap-5">
+                <div id="card-singleSensor" class="glass-card rounded-3xl p-6 flex flex-col justify-between h-full border-slate-700/80 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+                                ANA SENSÖR • HC-SR04
+                            </span>
+                            <span id="badge-singleSensor" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                                GÜVENLİ
+                            </span>
+                        </div>
+
+                        <div class="my-4 p-4 rounded-2xl bg-slate-950/75 border border-slate-800 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">Anlık Ölçülen Mesafe</span>
+                                <span id="val-singleSensor" class="text-5xl font-black font-orbitron text-white">120</span>
+                                <span class="text-base font-bold text-slate-400 ml-1">cm</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] uppercase text-slate-400 block mb-1">Amerikan Park LED</span>
+                                <span id="led-singleSensor" class="text-sm font-bold text-amber-400">%30 Sabit</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 text-xs text-slate-300 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Pin Bağlantısı:</span>
+                                <span class="font-mono text-cyan-300">Trig: D9 • Echo: D10</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Amerikan Park LED:</span>
+                                <span class="font-mono text-amber-300">Pin D3 (PWM)</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Buzzer İkaz:</span>
+                                <span class="font-mono text-emerald-300">Pin D8</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-800">
+                        <div class="flex justify-between text-xs text-slate-300 font-semibold mb-2">
+                            <span>Canlı Mesafe Simülasyonu</span>
+                            <span class="text-cyan-400">2 - 200 cm</span>
+                        </div>
+                        <input id="slider-singleSensor" type="range" min="2" max="200" value="120" oninput="applySingleDistance(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SAĞ PANEL: TELEMETRİ RADARI & ÇARPIŞMA UYARI SİSTEMİ -->
+            <div class="lg:col-span-8 glass-card rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-between relative overflow-hidden border-slate-700/80">
+                <div class="w-full flex items-center justify-between text-xs z-10">
+                    <span class="px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-cyan-400 font-orbitron font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-satellite-dish animate-spin" style="animation-duration: 7s;"></i> TEK SENSÖR TELEMETRİ RADARI
+                    </span>
+                    <span id="systemModeBadge" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold">
+                        GÜVENLİ SEYİR
+                    </span>
+                </div>
+
+                <!-- ÇARPIŞMA UYARI SİSTEMİ -->
+                <div id="collisionWarningBanner" class="w-full mt-3 rounded-xl px-3.5 py-2.5 bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-between gap-2 z-10 transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <div id="fcwIconBox" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-sm shrink-0">
+                            <i class="fa-solid fa-shield-check"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-black font-orbitron uppercase tracking-wider text-slate-300">ÇARPIŞMA UYARI SİSTEMİ (FCW)</span>
+                                <span id="fcwLevelBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/30 text-emerald-200">GÜVENLİ</span>
+                            </div>
+                            <p id="fcwDetailText" class="text-xs font-semibold text-emerald-200 mt-0.5">
+                                Çarpışma riski yok. Sensör güvenli mesafede (120 cm).
+                            </p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-[9px] uppercase text-slate-400 block">Acil Fren (AEB)</span>
+                        <span id="aebStatusText" class="text-xs font-orbitron font-bold text-emerald-400">AKTİF</span>
+                    </div>
+                </div>
+
+                <!-- ARAÇ VE AMERİKAN PARK IŞIK HÜZMESİ -->
+                <div class="relative w-full h-[21rem] flex items-center justify-center my-1 select-none">
+                    <div class="absolute w-72 h-72 rounded-full border border-cyan-500/15 pointer-events-none"></div>
+                    <div class="absolute w-52 h-52 rounded-full border border-dashed border-cyan-500/20 pointer-events-none"></div>
+                    <div class="absolute w-32 h-32 rounded-full border border-cyan-500/15 pointer-events-none"></div>
+
+                    <div id="beam-onSol" class="corner-beam beam-front-left" style="background: radial-gradient(circle, rgba(245,158,11,0.45) 0%, rgba(245,158,11,0) 72%);"></div>
+                    <div id="beam-onSag" class="corner-beam beam-front-right" style="background: radial-gradient(circle, rgba(245,158,11,0.45) 0%, rgba(245,158,11,0) 72%);"></div>
+                    <div id="beam-arkaSol" class="corner-beam beam-rear-left" style="background: radial-gradient(circle, rgba(245,158,11,0.45) 0%, rgba(245,158,11,0) 72%);"></div>
+                    <div id="beam-arkaSag" class="corner-beam beam-rear-right" style="background: radial-gradient(circle, rgba(245,158,11,0.45) 0%, rgba(245,158,11,0) 72%);"></div>
+
+                    <div id="radarTag-single" class="absolute top-4 px-3.5 py-1.5 rounded-xl bg-slate-900/95 border border-cyan-500/50 text-xs font-orbitron font-bold text-cyan-300 z-20 shadow-lg">
+                        HC-SR04 SENSÖR: 120 cm
+                    </div>
+
+                    <div id="carSvgWrapper" class="relative z-10 transition-transform duration-200" style="opacity: 1;">
+                        <svg width="130" height="250" viewBox="0 0 130 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="18" y="14" width="94" height="222" rx="34" fill="#020617" opacity="0.7"/>
+                            <rect x="22" y="16" width="86" height="218" rx="32" fill="url(#carBodyGrad)" stroke="#38bdf8" stroke-width="2"/>
+                            <path d="M36 62 Q65 48 94 62" stroke="#1e293b" stroke-width="2" fill="none"/>
+                            <path d="M34 74 Q65 62 96 74 L90 104 Q65 98 40 104 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+                            <rect x="40" y="106" width="50" height="58" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                            <path d="M40 168 Q65 174 90 168 L94 192 Q65 202 36 192 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+                            <path d="M22 82 L10 88 L12 96 L22 93 Z" fill="#334155" stroke="#38bdf8" stroke-width="1"/>
+                            <path d="M108 82 L120 88 L118 96 L108 93 Z" fill="#334155" stroke="#38bdf8" stroke-width="1"/>
+                            <ellipse id="carLamp-onSol" cx="35" cy="27" rx="8" ry="5" fill="#f59e0b"/>
+                            <ellipse id="carLamp-onSag" cx="95" cy="27" rx="8" ry="5" fill="#f59e0b"/>
+                            <ellipse id="carLamp-arkaSol" cx="35" cy="223" rx="8" ry="5" fill="#f59e0b"/>
+                            <ellipse id="carLamp-arkaSag" cx="95" cy="223" rx="8" ry="5" fill="#f59e0b"/>
+                            <defs>
+                                <linearGradient id="carBodyGrad" x1="65" y1="16" x2="65" y2="234" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#334155"/>
+                                    <stop offset="50%" stop-color="#1e293b"/>
+                                    <stop offset="100%" stop-color="#0f172a"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Alt Telemetri Özeti -->
+                <div class="w-full grid grid-cols-2 gap-3 pt-3 border-t border-slate-800/90 z-10">
+                    <div class="bg-slate-900/75 rounded-xl p-2.5 border border-slate-800">
+                        <span class="text-[10px] uppercase text-slate-400 block">Engel Mesafesi</span>
+                        <span id="closestAlertText" class="text-xs sm:text-sm font-bold text-emerald-400">HC-SR04: 120 cm</span>
+                    </div>
+                    <div class="bg-slate-900/75 rounded-xl p-2.5 border border-slate-800 text-right">
+                        <span class="text-[10px] uppercase text-slate-400 block">Buzzer İkaz Frekansı</span>
+                        <span id="buzzerStatusText" class="text-xs sm:text-sm font-bold text-slate-200">Sessiz (Beklemede)</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- OTOMATİK KAZA ALGILAMA, GPS KONUM VE MAIL BİLDİRİM PANELİ -->
+        <section id="accidentAlertPanel" class="hidden glass-card rounded-3xl p-5 sm:p-6 border-2 border-rose-500/75 bg-rose-950/25 shadow-2xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-rose-500/30">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-xl animate-pulse shrink-0">
+                        <i class="fa-solid fa-car-burst"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black font-orbitron text-rose-200">
+                            🚨 ACİL DURUM: ÇARPIŞMA / KAZA ALGILANDI
+                        </h2>
+                        <p id="accidentMetaInfo" class="text-xs font-semibold text-rose-300 mt-0.5">
+                            Darbe Noktası: Ön Sensör (4 cm) • poyrazhasanparilti33@gmail.com Adresine Bildirim Aktif
+                        </p>
+                    </div>
+                </div>
+                <button onclick="document.getElementById('accidentAlertPanel').classList.add('hidden')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold self-start sm:self-auto cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1"></i> Paneli Kapat
+                </button>
+            </div>
+
+            <!-- GPS Konum Kartı -->
+            <div class="mt-4 bg-slate-950/85 border border-rose-500/35 rounded-2xl p-4 flex flex-col gap-3">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <i class="fa-solid fa-location-dot text-rose-400 text-xl mt-0.5"></i>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Kaza Konumu &amp; Açık Adres</span>
+                                <span id="gpsAccuracyBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">Hazır</span>
+                            </div>
+                            <p id="accidentLocationText" class="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+                                Konum uydudan alınıyor...
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button onclick="refreshHighAccuracyLocation()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
+                            <i class="fa-solid fa-crosshairs text-cyan-400"></i> GPS Yenile
+                        </button>
+                        <button onclick="toggleManualAddressBox()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square"></i> Adresi Sabitle
+                        </button>
+                        <button onclick="copyAccidentLocationInfo()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
+                            <i class="fa-solid fa-copy"></i> Kopyala
+                        </button>
+                        <a id="accidentMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/35 border border-cyan-500/50 text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-map-location-dot"></i> Harita
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Adres Sabitleme Kutusu -->
+                <div id="manualAddressBox" class="hidden pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input id="manualAddressInput" type="text" placeholder="Örn: Serdivan / Sakarya (Sabit konumunuzu yazıp kaydederseniz GPS izni yoksa bile bu adresi kullanır)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+                    <button onclick="saveFixedAddress()" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer shrink-0">
+                        Adresi Kaydet
+                    </button>
+                    <button onclick="clearFixedAddress()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer shrink-0">
+                        Sıfırla
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canlı API Mail Bildirimi Kartı -->
+            <div class="mt-3 bg-slate-900/85 border border-emerald-500/40 rounded-2xl p-4 flex flex-col gap-3">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex items-start gap-2.5 text-xs">
+                        <i class="fa-solid fa-envelope-circle-check text-emerald-400 text-base mt-0.5"></i>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-slate-200">Otomatik Kaza E-Posta Bildirimi (Canlı JSON API + Yedek):</span>
+                                <span id="mailDeliveryBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Sistem Hazır</span>
+                            </div>
+                            <p id="alertEmailStatusText" class="text-slate-300 mt-0.5">
+                                Alıcı Adres: <strong class="text-cyan-300">poyrazhasanparilti33@gmail.com</strong> • Gömülü Anahtar Aktif
+                            </p>
+                            <p id="mailServerResponseText" class="text-[11px] text-emerald-300/90 mt-1">
+                                Çarpışma algılandığında veya "Şimdi Mail Gönder" butonuna basıldığında sunucu yanıtı burada canlı gösterilir.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <input id="alertEmailInput" type="email" value="poyrazhasanparilti33@gmail.com" placeholder="Alıcı mail adresi..." class="w-48 sm:w-56 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                        <button onclick="saveAlertEmail()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs cursor-pointer">
+                            Güncelle
+                        </button>
+                        <button id="sendMailNowBtn" onclick="sendAccidentEmailAlert(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/25">
+                            <i class="fa-solid fa-paper-plane"></i> Şimdi Mail Gönder
+                        </button>
+                        <button onclick="openDirectGmailCompose()" class="px-3 py-2 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/50 text-cyan-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-brands fa-google"></i> Gmail ile Gönder
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Sütunlu Kaza Sonrası Yol Haritası -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                    <h3 class="text-xs font-black uppercase text-amber-300 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-file-signature"></i> 1. Kaza Tespit Tutanağı &amp; Belgeler
+                    </h3>
+                    <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed list-disc pl-4">
+                        <li>Yaralanma yoksa araçları güvenli yere almadan önce fotoğraflayın; yaralanma varsa <strong>112 Acil</strong>'i arayıp araçları oynatmayın.</li>
+                        <li>Tutanakta kaza tarihi, saati, açık adresi ve varsa görgü tanığı bilgileri eksiksiz yazılmalıdır.</li>
+                        <li>Kaza krokisi çizilmeli, araçların gidiş yönleri ve çarpışma noktası oklarla gösterilmelidir.</li>
+                        <li>Her iki sürücü de tutanağı <strong>ıslak imzalı</strong> (veya e-Devlet Mobil Kaza Tutanağı üzerinden) onaylamalıdır.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                    <h3 class="text-xs font-black uppercase text-cyan-300 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-id-card"></i> 2. Karşı Taraftan Alınacak Fotoğraflar
+                    </h3>
+                    <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed list-disc pl-4">
+                        <li>Karşı sürücünün <strong>Sürücü Belgesi (Ehliyet)</strong> ön ve arka yüz fotoğrafı.</li>
+                        <li>Karşı aracın <strong>Trafik Tescil Belgesi (Ruhsat)</strong> şasi ve plaka bilgileri sayfası.</li>
+                        <li>Güncel <strong>Zorunlu Trafik Sigortası Poliçesi</strong> (poliçe numarası ve geçerlilik tarihi okunur olmalı).</li>
+                        <li>Karşı sürücünün aktif cep telefonu numarası ve ıslak imzalı tutanak kopyası.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                    <h3 class="text-xs font-black uppercase text-emerald-300 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-camera"></i> 3. Ortam &amp; Hasar Fotoğraflama
+                    </h3>
+                    <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed list-disc pl-4">
+                        <li>Araçlar henüz hareket ettirilmeden <strong>4 cepheden (ön, arka, sağ, sol)</strong> geniş açılı çekim yapın.</li>
+                        <li>Her iki aracın <strong>plakalarının tek karede</strong> net göründüğü açıdan fotoğraf alın.</li>
+                        <li>Hasarlı bölgelerin yakın çekimini ve yerdeki fren izi / cam kırıklarını fotoğraflayın.</li>
+                        <li>Kavşak, trafik levhası ve şerit çizgilerini gösteren yol geneli fotoğrafı ekleyin.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- CANLI GEMINI AI ASİSTAN PANELİ -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6 border-cyan-500/25">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white text-lg shadow-lg shadow-indigo-500/25">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-black font-orbitron text-white">
+                                GEMINI AI AKILLI ASİSTAN
+                            </h2>
+                            <span id="apiKeyStatusBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
+                                Yerel + API Hazır
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400">
+                            Kaza tutanağı, anlık sensör analizi veya genel sorularınızı anında yanıtlar.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleApiKeyBox()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-key text-amber-400"></i> API Anahtarı
+                    </button>
+                    <button onclick="clearChatHistory()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i> Temizle
+                    </button>
+                </div>
+            </div>
+
+            <div id="apiKeyBox" class="hidden mt-3 p-3.5 rounded-2xl bg-slate-950/90 border border-slate-700 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input id="customApiKeyInput" type="password" placeholder="Google Gemini API Anahtarınızı yapıştırın..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+                <button onclick="saveCustomApiKey()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer">
+                    Kaydet
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+                <button onclick="askQuickQuestion('Mevcut sensör mesafesini analiz et')" class="px-3 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-[11px] font-medium cursor-pointer">
+                    📊 Sensörü analiz et
+                </button>
+                <button onclick="askQuickQuestion('Kaza tespit tutanağı nasıl doldurulur?')" class="px-3 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-medium cursor-pointer">
+                    📝 Kaza tutanağı nasıl tutulur?
+                </button>
+            </div>
+
+            <div id="chatMessagesContainer" class="mt-3 h-52 overflow-y-auto rounded-2xl bg-slate-950/75 border border-slate-800 p-4 flex flex-col gap-3">
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none px-4 py-2.5 text-xs text-slate-200 leading-relaxed max-w-3xl">
+                        Merhaba! Ben <strong>360° Akıllı Park &amp; Amerikan Park Sistemi</strong> yapay zeka asistanıyım. Anlık sensör durumunu veya kaza sonrası tutanak işlemlerini sorabilirsiniz.
+                    </div>
+                </div>
+            </div>
+
+            <form onsubmit="handleChatSubmit(event)" class="mt-3 flex items-center gap-2">
+                <input id="chatInput" type="text" placeholder="Bir soru yazın (Örn: Sensörü analiz et, Kaza tutanağı nasıl tutulur?)..." class="flex-1 bg-slate-900/95 border border-slate-700 rounded-xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                <button id="chatSendBtn" type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-cyan-500/25 transition-all cursor-pointer shrink-0">
+                    <span>Gönder</span>
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </section>
+
+        <!-- KURUMSAL ALT BİLGİ -->
+        <footer class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="text-center md:text-left">
+                <p class="font-bold text-slate-200">
+                    © 2026 Parıltı San. ve Tic. A.Ş. — Geliştirici: <span class="text-cyan-400">Poyraz Hasan Parıltı</span>
+                </p>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                    Proje Yardımcıları: <span class="text-slate-200 font-medium">Elif Kökden, Duygu Arslan, Murat Efe Akman</span>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="openLegalModal('privacy')" class="text-slate-300 hover:text-cyan-400 underline underline-offset-4 transition-colors cursor-pointer">
+                    Gizlilik Politikası
+                </button>
+                <span class="text-slate-700">•</span>
+                <button onclick="openLegalModal('terms')" class="text-slate-300 hover:text-cyan-400 underline underline-offset-4 transition-colors cursor-pointer">
+                    Kullanım Koşulları
+                </button>
+                <span class="text-slate-700">•</span>
+                <button onclick="openLegalModal('kvkk')" class="text-slate-300 hover:text-cyan-400 underline underline-offset-4 transition-colors cursor-pointer">
+                    KVKK Aydınlatma Metni
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- YASAL SÖZLEŞMELER PENCERESİ -->
+    <div id="legalModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col border-slate-700 overflow-hidden shadow-2xl">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="tab-privacy" onclick="switchLegalTab('privacy')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 text-white cursor-pointer">
+                        Gizlilik Politikası
+                    </button>
+                    <button id="tab-terms" onclick="switchLegalTab('terms')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+                        Kullanım Koşulları
+                    </button>
+                    <button id="tab-kvkk" onclick="switchLegalTab('kvkk')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+                        KVKK Aydınlatma Metni
+                    </button>
+                </div>
+                <button onclick="closeLegalModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="legalModalBody" class="p-5 sm:p-6 overflow-y-auto text-xs sm:text-sm text-slate-300 space-y-4 leading-relaxed"></div>
+            <div class="p-4 border-t border-slate-800 flex justify-end">
+                <button onclick="closeLegalModal()" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer">
+                    Okudum, Anladım
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. GLOBAL DEĞİŞKENLER VE GÖMÜLÜ WEB3FORMS ANAHTARI + E-POSTA ADRESİ
+        // =========================================================================
+        const DEFAULT_WEB3FORMS_KEY = "af33ef79-818e-4e7e-8bae-27f3f6a95eb1";
+        const DEFAULT_ALERT_EMAIL   = "poyrazhasanparilti33@gmail.com";
+
+        function safeGetStorage(key, fallback = "") {
+            try {
+                return localStorage.getItem(key) || fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeSetStorage(key, value) {
+            try {
+                if (value) localStorage.setItem(key, value);
+                else localStorage.removeItem(key);
+            } catch (e) {}
+        }
+
+        let currentDistance     = 120;
+        let audioEnabled        = true;
+        let audioCtx            = null;
+        let lastBeepTime        = 0;
+        let lastSpokenAlert     = "";
+        let lastSpokenTime      = 0;
+        let accidentTriggered   = false;
+        let lastMailSentTime    = 0;
+
+        let activeApiKey        = safeGetStorage("parilti_gemini_key", "");
+        let savedAlertEmail     = safeGetStorage("parilti_alert_email", DEFAULT_ALERT_EMAIL) || DEFAULT_ALERT_EMAIL;
+        let savedFixedAddress   = safeGetStorage("parilti_fixed_address", "");
+
+        let lastAccidentSummary = {
+            zoneName: "Ön HC-SR04 Sensör",
+            dist: 4,
+            timestamp: "",
+            address: "Konum belirleniyor...",
+            coordsText: "",
+            mapUrl: "https://www.google.com/maps"
+        };
+
+        // =========================================================================
+        // 2. TOAST BİLDİRİM VE SES KONTROLÜ
+        // =========================================================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+            const toast = document.createElement("div");
+            const colors = {
+                info: "bg-slate-900/95 border-cyan-500/60 text-cyan-200",
+                success: "bg-emerald-950/95 border-emerald-500/70 text-emerald-200",
+                warning: "bg-amber-950/95 border-amber-500/70 text-amber-200",
+                danger: "bg-rose-950/95 border-rose-500/80 text-rose-100"
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(-8px)";
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudioSystem() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById("soundToggleBtn");
+            const icon = document.getElementById("soundIcon");
+            const txt = document.getElementById("soundBtnText");
+            if (audioEnabled) {
+                initAudioContext();
+                icon.className = "fa-solid fa-volume-high";
+                txt.textContent = "Ses & Anons: AÇIK";
+                btn.className = "px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer";
+                showToast("Sesli uyarı ve Türkçe anons aktif edildi.", "success");
+            } else {
+                icon.className = "fa-solid fa-volume-xmark";
+                txt.textContent = "Ses & Anons: KAPALI";
+                btn.className = "px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer";
+                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+                showToast("Ses sistemi sessize alındı.", "warning");
+            }
+        }
+
+        function playParkBeep(freq = 850, duration = 0.08) {
+            if (!audioEnabled) return;
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function speakTurkishWarning(text) {
+            if (!audioEnabled || !("speechSynthesis" in window)) return;
+            const now = Date.now();
+            if (text === lastSpokenAlert && now - lastSpokenTime < 5500) return;
+            lastSpokenAlert = text;
+            lastSpokenTime = now;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = "tr-TR";
+                utterance.rate = 1.05;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 3. TEK SENSÖR MESAFE GÜNCELLEME & TELEMETRİ MOTORU
+        // =========================================================================
+        function applySingleDistance(rawVal) {
+            let dist = parseInt(rawVal, 10);
+            if (isNaN(dist)) dist = 200;
+            if (dist < 2) dist = 2;
+            if (dist > 200) dist = 200;
+            currentDistance = dist;
+
+            const slider = document.getElementById("slider-singleSensor");
+            if (slider) slider.value = dist;
+            document.getElementById("val-singleSensor").textContent = dist;
+            document.getElementById("radarTag-single").textContent = `HC-SR04 SENSÖR: ${dist} cm`;
+            document.getElementById("closestAlertText").textContent = `HC-SR04: ${dist} cm`;
+
+            const badge = document.getElementById("badge-singleSensor");
+            const ledTxt = document.getElementById("led-singleSensor");
+            const card = document.getElementById("card-singleSensor");
+            const sysBadge = document.getElementById("systemModeBadge");
+            const fcwBanner = document.getElementById("collisionWarningBanner");
+            const fcwIcon = document.getElementById("fcwIconBox");
+            const fcwLevel = document.getElementById("fcwLevelBadge");
+            const fcwDetail = document.getElementById("fcwDetailText");
+            const aebText = document.getElementById("aebStatusText");
+            const buzzerTxt = document.getElementById("buzzerStatusText");
+            const carWrap = document.getElementById("carSvgWrapper");
+
+            const beams = ["beam-onSol", "beam-onSag", "beam-arkaSol", "beam-arkaSag"].map(id => document.getElementById(id));
+            const now = Date.now();
+
+            if (dist <= 4) {
+                badge.textContent = "ÇARPIŞMA!";
+                badge.className = "px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black animate-pulse";
+                ledTxt.textContent = "%100 FLAŞÖR";
+                ledTxt.className = "text-sm font-black text-rose-400";
+                card.className = "glass-card rounded-3xl p-6 flex flex-col justify-between h-full border-2 border-rose-500 bg-rose-950/20 transition-all";
+
+                sysBadge.textContent = "ACİL DURUM / ÇARPIŞMA";
+                sysBadge.className = "px-3 py-1 rounded-full bg-rose-600/30 border border-rose-500 text-rose-200 font-bold animate-pulse";
+
+                fcwBanner.className = "w-full mt-3 rounded-xl px-3.5 py-2.5 border flex items-center justify-between gap-2 z-10 transition-all collision-banner-critical";
+                fcwIcon.className = "w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center text-sm shrink-0";
+                fcwIcon.innerHTML = `<i class="fa-solid fa-car-burst"></i>`;
+                fcwLevel.textContent = "ÇARPIŞMA";
+                fcwLevel.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-600 text-white";
+                fcwDetail.textContent = `Çarpışma algılandı (${dist} cm)! Otomatik kaza bildirimi devrede.`;
+                fcwDetail.className = "text-xs font-bold text-rose-200 mt-0.5";
+                aebText.textContent = "MÜDAHALE EDİLDİ";
+                aebText.className = "text-xs font-orbitron font-bold text-rose-400";
+                buzzerTxt.textContent = "Sürekli Acil İkaz (1100 Hz)";
+                buzzerTxt.className = "text-xs sm:text-sm font-bold text-rose-400";
+
+                carWrap.classList.add("animate-car-danger");
+                beams.forEach(b => {
+                    b.style.opacity = "1";
+                    b.classList.add("beam-strobe");
+                });
+
+                if (now - lastBeepTime > 120) {
+                    lastBeepTime = now;
+                    playParkBeep(1150, 0.09);
+                }
+
+                if (!accidentTriggered) {
+                    accidentTriggered = true;
+                    triggerAccidentDetection("Ön HC-SR04 Sensör", dist);
+                }
+            } else if (dist < 15) {
+                accidentTriggered = false;
+                badge.textContent = "KRİTİK";
+                badge.className = "px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[11px] font-bold";
+                ledTxt.textContent = "%100 Flaşör";
+                ledTxt.className = "text-sm font-bold text-rose-400";
+                card.className = "glass-card rounded-3xl p-6 flex flex-col justify-between h-full border-rose-500/60 transition-all";
+
+                sysBadge.textContent = "KRİTİK YAKINLIK";
+                sysBadge.className = "px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-300 font-bold";
+
+                fcwBanner.className = "w-full mt-3 rounded-xl px-3.5 py-2.5 bg-rose-500/15 border border-rose-500/50 flex items-center justify-between gap-2 z-10 transition-all";
+                fcwIcon.className = "w-8 h-8 rounded-lg bg-rose-500/25 border border-rose-400/40 flex items-center justify-center text-rose-300 text-sm shrink-0";
+                fcwIcon.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+                fcwLevel.textContent = "KRİTİK";
+                fcwLevel.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/35 text-rose-200";
+                fcwDetail.textContent = `Dikkat! Engele çok yakınsınız (${dist} cm). Durunuz!`;
+                fcwDetail.className = "text-xs font-semibold text-rose-200 mt-0.5";
+                aebText.textContent = "HAZIR (KRİTİK)";
+                aebText.className = "text-xs font-orbitron font-bold text-rose-400";
+                buzzerTxt.textContent = "Hızlı Flaşör İkazı (1100 Hz)";
+                buzzerTxt.className = "text-xs sm:text-sm font-bold text-rose-300";
+
+                carWrap.classList.add("animate-car-danger");
+                beams.forEach(b => {
+                    b.style.opacity = "0.95";
+                    b.classList.add("beam-strobe");
+                });
+
+                if (now - lastBeepTime > 150) {
+                    lastBeepTime = now;
+                    playParkBeep(1050, 0.08);
+                }
+                speakTurkishWarning("Dikkat! Kritik mesafe, lütfen durun.");
+            } else if (dist <= 50) {
+                accidentTriggered = false;
+                const pct = Math.round(35 + ((50 - dist) / 35) * 65);
+                badge.textContent = "YAKLAŞIYOR";
+                badge.className = "px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 text-[11px] font-bold";
+                ledTxt.textContent = `%${pct} Kademeli`;
+                ledTxt.className = "text-sm font-bold text-amber-400";
+                card.className = "glass-card rounded-3xl p-6 flex flex-col justify-between h-full border-amber-500/50 transition-all";
+
+                sysBadge.textContent = "YAKLAŞMA UYARISI";
+                sysBadge.className = "px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold";
+
+                fcwBanner.className = "w-full mt-3 rounded-xl px-3.5 py-2.5 bg-amber-500/12 border border-amber-500/40 flex items-center justify-between gap-2 z-10 transition-all";
+                fcwIcon.className = "w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-sm shrink-0";
+                fcwIcon.innerHTML = `<i class="fa-solid fa-bell"></i>`;
+                fcwLevel.textContent = "DİKKAT";
+                fcwLevel.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/30 text-amber-200";
+                fcwDetail.textContent = `Engel algılandı (${dist} cm). Amerikan park parlaklığı artırıldı.`;
+                fcwDetail.className = "text-xs font-semibold text-amber-200 mt-0.5";
+                aebText.textContent = "İZLEMEDE";
+                aebText.className = "text-xs font-orbitron font-bold text-amber-400";
+                buzzerTxt.textContent = `Kademeli Bip (${dist} cm)`;
+                buzzerTxt.className = "text-xs sm:text-sm font-bold text-amber-300";
+
+                carWrap.classList.remove("animate-car-danger");
+                beams.forEach(b => {
+                    b.classList.remove("beam-strobe");
+                    b.style.opacity = (0.45 + ((50 - dist) / 35) * 0.5).toFixed(2);
+                });
+
+                const beepInterval = Math.max(180, dist * 9);
+                if (now - lastBeepTime > beepInterval) {
+                    lastBeepTime = now;
+                    playParkBeep(850, 0.07);
+                }
+            } else {
+                accidentTriggered = false;
+                badge.textContent = "GÜVENLİ";
+                badge.className = "px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold";
+                ledTxt.textContent = "%30 Sabit";
+                ledTxt.className = "text-sm font-bold text-amber-400";
+                card.className = "glass-card rounded-3xl p-6 flex flex-col justify-between h-full border-slate-700/80 transition-all";
+
+                sysBadge.textContent = "GÜVENLİ SEYİR";
+                sysBadge.className = "px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold";
+
+                fcwBanner.className = "w-full mt-3 rounded-xl px-3.5 py-2.5 bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-between gap-2 z-10 transition-all";
+                fcwIcon.className = "w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-sm shrink-0";
+                fcwIcon.innerHTML = `<i class="fa-solid fa-shield-check"></i>`;
+                fcwLevel.textContent = "GÜVENLİ";
+                fcwLevel.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/30 text-emerald-200";
+                fcwDetail.textContent = `Çarpışma riski yok. Sensör güvenli mesafede (${dist} cm).`;
+                fcwDetail.className = "text-xs font-semibold text-emerald-200 mt-0.5";
+                aebText.textContent = "AKTİF";
+                aebText.className = "text-xs font-orbitron font-bold text-emerald-400";
+                buzzerTxt.textContent = "Sessiz (Beklemede)";
+                buzzerTxt.className = "text-xs sm:text-sm font-bold text-slate-200";
+
+                carWrap.classList.remove("animate-car-danger");
+                beams.forEach(b => {
+                    b.classList.remove("beam-strobe");
+                    b.style.opacity = "0.35";
+                });
+            }
+        }
+
+        // =========================================================================
+        // 4. ARDUINO WEB SERIAL API BAĞLANTISI (USB)
+        // =========================================================================
+        let serialBuffer = "";
+        let recentSerialReadings = [];
+
+        async function connectArduinoSerial() {
+            if (!("serial" in navigator)) {
+                showToast("Tarayıcınız USB Seri Port desteklemiyor. Google Chrome veya Microsoft Edge kullanın.", "warning");
+                return;
+            }
+            try {
+                const port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+
+                const btn = document.getElementById("serialConnectBtn");
+                const txt = document.getElementById("serialStatusText");
+                btn.className = "px-3.5 py-2 rounded-xl bg-cyan-600 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/30 cursor-pointer";
+                txt.textContent = "Arduino Bağlı (9600 Baud)";
+                showToast("Arduino Uno USB seri port bağlantısı kuruldu!", "success");
+
+                const decoder = new TextDecoderStream();
+                port.readable.pipeTo(decoder.writable);
+                const reader = decoder.readable.getReader();
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    if (value) {
+                        serialBuffer += value;
+                        const lines = serialBuffer.split(/\r?\n/);
+                        serialBuffer = lines.pop() || "";
+                        for (const line of lines) {
+                            const cleaned = line.trim();
+                            if (!cleaned) continue;
+                            const num = parseInt(cleaned, 10);
+                            if (!isNaN(num) && num >= 2 && num <= 200) {
+                                recentSerialReadings.push(num);
+                                if (recentSerialReadings.length > 3) recentSerialReadings.shift();
+                                const sorted = [...recentSerialReadings].sort((a, b) => a - b);
+                                const median = sorted[Math.floor(sorted.length / 2)];
+                                applySingleDistance(median);
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                showToast("Seri port bağlantısı iptal edildi veya port başka programda açık.", "warning");
+            }
+        }
+
+        // =========================================================================
+        // 5. KAZA ALGILAMA, GPS KONUM ÇÖZÜMLEME VE CANLI API MAIL GÖNDERİMİ
+        // =========================================================================
+        function simulateAccidentButton() {
+            accidentTriggered = false;
+            applySingleDistance(4);
+        }
+
+        function triggerAccidentDetection(zoneName, dist) {
+            const panel = document.getElementById("accidentAlertPanel");
+            panel.classList.remove("hidden");
+            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+            const nowStr = new Date().toLocaleString("tr-TR");
+            lastAccidentSummary.zoneName = zoneName;
+            lastAccidentSummary.dist = dist;
+            lastAccidentSummary.timestamp = nowStr;
+
+            document.getElementById("accidentMetaInfo").textContent =
+                `Darbe Noktası: ${zoneName} (${dist} cm) • Zaman: ${nowStr} • Alıcı: ${savedAlertEmail}`;
+
+            speakTurkishWarning("Acil durum! Çarpışma algılandı. Konumunuz belirleniyor ve e-posta bildirimi gönderiliyor.");
+
+            if (savedFixedAddress) {
+                lastAccidentSummary.address = savedFixedAddress;
+                lastAccidentSummary.coordsText = "Sabitlenmiş Konum";
+                lastAccidentSummary.mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(savedFixedAddress)}`;
+                document.getElementById("accidentLocationText").textContent = savedFixedAddress;
+                document.getElementById("gpsAccuracyBadge").textContent = "Sabit Adres";
+                document.getElementById("accidentMapLink").href = lastAccidentSummary.mapUrl;
+                sendAccidentEmailAlert(false);
+            } else {
+                lastAccidentSummary.address = "Kartepe / Kocaeli (GPS uydusundan doğrulanıyor...)";
+                lastAccidentSummary.mapUrl = "https://www.google.com/maps/search/?api=1&query=40.7533,30.0232";
+                document.getElementById("accidentLocationText").textContent = lastAccidentSummary.address;
+                sendAccidentEmailAlert(false);
+                refreshHighAccuracyLocation(true);
+            }
+        }
+
+        function refreshHighAccuracyLocation(sendEmailAfter = false) {
+            const locText = document.getElementById("accidentLocationText");
+            const badge = document.getElementById("gpsAccuracyBadge");
+            const mapLink = document.getElementById("accidentMapLink");
+
+            if (!("geolocation" in navigator)) {
+                badge.textContent = "GPS Desteklenmiyor";
+                locText.textContent = savedFixedAddress || "Tarayıcı konum servisi desteklemiyor. 'Adresi Sabitle' ile konum girebilirsiniz.";
+                return;
+            }
+
+            badge.textContent = "Uydu Aranıyor...";
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    const acc = Math.round(pos.coords.accuracy);
+                    const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+                    lastAccidentSummary.coordsText = `${lat}, ${lng} (±${acc}m)`;
+                    lastAccidentSummary.mapUrl = mapsUrl;
+                    mapLink.href = mapsUrl;
+                    badge.textContent = `GPS ±${acc}m`;
+
+                    let resolvedAddress = `Koordinat: ${lat}, ${lng}`;
+                    try {
+                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=tr`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data && data.display_name) {
+                                resolvedAddress = `${data.display_name} (${lat}, ${lng})`;
+                            }
+                        }
+                    } catch (e) {}
+
+                    lastAccidentSummary.address = resolvedAddress;
+                    locText.textContent = resolvedAddress;
+
+                    if (sendEmailAfter) {
+                        sendAccidentEmailAlert(true);
+                    }
+                },
+                () => {
+                    badge.textContent = "GPS İzni Yok";
+                    const fallbackAddr = savedFixedAddress || "Kartepe / Kocaeli (Tarayıcı konum izni kapalı — 'Adresi Sabitle' kullanabilirsiniz)";
+                    lastAccidentSummary.address = fallbackAddr;
+                    locText.textContent = fallbackAddr;
+                },
+                { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+            );
+        }
+
+        function toggleManualAddressBox() {
+            const box = document.getElementById("manualAddressBox");
+            box.classList.toggle("hidden");
+            const input = document.getElementById("manualAddressInput");
+            if (!box.classList.contains("hidden")) {
+                input.value = savedFixedAddress;
+                input.focus();
+            }
+        }
+
+        function saveFixedAddress() {
+            const val = document.getElementById("manualAddressInput").value.trim();
+            if (!val) return;
+            savedFixedAddress = val;
+            safeSetStorage("parilti_fixed_address", val);
+            lastAccidentSummary.address = val;
+            lastAccidentSummary.mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(val)}`;
+            document.getElementById("accidentLocationText").textContent = val;
+            document.getElementById("gpsAccuracyBadge").textContent = "Sabit Adres";
+            document.getElementById("accidentMapLink").href = lastAccidentSummary.mapUrl;
+            document.getElementById("manualAddressBox").classList.add("hidden");
+            showToast("Sabit kaza konumu kaydedildi!", "success");
+        }
+
+        function clearFixedAddress() {
+            savedFixedAddress = "";
+            safeSetStorage("parilti_fixed_address", "");
+            document.getElementById("manualAddressInput").value = "";
+            showToast("Sabit adres temizlendi, GPS tekrar aktif.", "info");
+            refreshHighAccuracyLocation(false);
+        }
+
+        function copyAccidentLocationInfo() {
+            const summary = `🚨 ACİL KAZA BİLDİRİMİ\nTarih: ${lastAccidentSummary.timestamp || new Date().toLocaleString("tr-TR")}\nDarbe: ${lastAccidentSummary.zoneName} (${lastAccidentSummary.dist} cm)\nKonum: ${lastAccidentSummary.address}\nHarita: ${lastAccidentSummary.mapUrl}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(summary).then(() => {
+                    showToast("Kaza ve konum raporu panoya kopyalandı!", "success");
+                }).catch(() => showToast("Kopyalama tamamlandı.", "info"));
+            }
+        }
+
+        function saveAlertEmail() {
+            const input = document.getElementById("alertEmailInput");
+            const val = input.value.trim();
+            if (!val || !val.includes("@")) {
+                showToast("Lütfen geçerli bir e-posta adresi girin.", "warning");
+                return;
+            }
+            savedAlertEmail = val;
+            safeSetStorage("parilti_alert_email", val);
+            document.getElementById("alertEmailStatusText").innerHTML =
+                `Alıcı Adres: <strong class="text-cyan-300">${savedAlertEmail}</strong> • Gömülü Anahtar Aktif`;
+            showToast(`Alıcı e-posta adresi güncellendi: ${savedAlertEmail}`, "success");
+        }
+
+        function openDirectGmailCompose() {
+            const targetEmail = (document.getElementById("alertEmailInput")?.value.trim()) || savedAlertEmail || DEFAULT_ALERT_EMAIL;
+            const timeText = lastAccidentSummary.timestamp || new Date().toLocaleString("tr-TR");
+            const subjectLine = `🚨 ACİL KAZA BİLDİRİMİ (${lastAccidentSummary.dist} cm) - ${timeText}`;
+            const mailBody = [
+                "🚨 ACİL DURUM: ARAÇ ÇARPIŞMA / KAZA BİLDİRİMİ",
+                "--------------------------------------------------",
+                `• Tarih & Saat : ${timeText}`,
+                `• Darbe Noktası: ${lastAccidentSummary.zoneName} (${lastAccidentSummary.dist} cm)`,
+                `• Açık Konum   : ${lastAccidentSummary.address}`,
+                `• Google Harita: ${lastAccidentSummary.mapUrl}`,
+                "--------------------------------------------------",
+                "Gönderen Sistem: 1x HC-SR04 Akıllı Park & Çarpışma Uyarı Sistemi",
+                "Geliştirici: Poyraz Hasan Parıltı - Parıltı San. ve Tic. A.Ş."
+            ].join("\n");
+
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(targetEmail)}&su=${encodeURIComponent(subjectLine)}&body=${encodeURIComponent(mailBody)}`;
+            window.open(gmailUrl, "_blank", "noopener,noreferrer");
+            showToast("Gmail taslağı hazırlandı ve yeni sekmede açıldı.", "info");
+        }
+
+        // CANLI JSON API MAIL GÖNDERİMİ (GO LIVE / LOCALHOST / HTTPS UYUMLU)
+        async function sendAccidentEmailAlert(forceManual = false) {
+            const now = Date.now();
+            if (!forceManual && now - lastMailSentTime < 15000) return;
+            lastMailSentTime = now;
+
+            const targetEmail = (document.getElementById("alertEmailInput")?.value.trim()) || savedAlertEmail || DEFAULT_ALERT_EMAIL;
+            savedAlertEmail = targetEmail;
+
+            const timeText = lastAccidentSummary.timestamp || new Date().toLocaleString("tr-TR");
+            const subjectLine = `ACİL KAZA BİLDİRİMİ (${lastAccidentSummary.dist} cm) - ${timeText}`;
+            const mailBody = [
+                "ACİL DURUM: ARAÇ ÇARPIŞMA / KAZA BİLDİRİMİ",
+                "--------------------------------------------------",
+                `Tarih & Saat : ${timeText}`,
+                `Darbe Noktası: ${lastAccidentSummary.zoneName} (${lastAccidentSummary.dist} cm)`,
+                `Açık Konum   : ${lastAccidentSummary.address}`,
+                `Google Harita: ${lastAccidentSummary.mapUrl}`,
+                "--------------------------------------------------",
+                "Gönderen Sistem: 1x HC-SR04 Akıllı Park & Çarpışma Uyarı Sistemi",
+                "Geliştirici: Poyraz Hasan Parıltı - Parıltı San. ve Tic. A.Ş."
+            ].join("\n");
+
+            const badge = document.getElementById("mailDeliveryBadge");
+            const btn = document.getElementById("sendMailNowBtn");
+            const serverRespTxt = document.getElementById("mailServerResponseText");
+
+            if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Gönderiliyor...`;
+            if (badge) {
+                badge.textContent = "Sunucuya İletiliyor...";
+                badge.className = "px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 text-[10px] font-bold";
+            }
+
+            let isDelivered = false;
+            let statusDetail = "";
+
+            // 1. KANAL: Web3Forms JSON API
+            try {
+                const res = await fetch("https://api.web3forms.com/submit", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        access_key: DEFAULT_WEB3FORMS_KEY,
+                        subject: subjectLine,
+                        from_name: "Akıllı Park Sistemi",
+                        name: "Araç Telemetri Ünitesi",
+                        email: "telemetri@pariltisistem.com",
+                        message: mailBody
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    isDelivered = true;
+                    statusDetail = `Web3Forms sunucusu onayladı: ${data.message || "E-posta kuyruğa alındı."}`;
+                } else {
+                    statusDetail = `Web3Forms yanıtı: ${data.message || "Yerel sunucu kısıtlaması"}`;
+                }
+            } catch (err) {
+                statusDetail = "Web3Forms bağlantısı yerel ağda engellendi, 2. kanal deneniyor...";
+            }
+
+            // 2. KANAL: FormSubmit AJAX API (1. kanal başarısız olursa devreye girer)
+            if (!isDelivered) {
+                try {
+                    const res2 = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({
+                            _subject: subjectLine,
+                            _captcha: "false",
+                            _template: "box",
+                            Kaza_Raporu: mailBody
+                        })
+                    });
+                    const data2 = await res2.json();
+                    if (res2.ok && (data2.success === "true" || data2.success === true)) {
+                        isDelivered = true;
+                        statusDetail = `FormSubmit sunucusu onayladı: ${data2.message || "Mesaj gönderildi."}`;
+                    } else {
+                        statusDetail = `Sunucu mesajı: ${data2.message || "Localhost (127.0.0.1) üzerinden gönderim engellendi."}`;
+                    }
+                } catch (err2) {
+                    statusDetail = "Tarayıcı veya yerel sunucu (127.0.0.1) arka plan mail çıkışını engelledi.";
+                }
+            }
+
+            const saat = new Date().toLocaleTimeString("tr-TR");
+            if (btn) btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Şimdi Mail Gönder`;
+
+            if (isDelivered) {
+                if (badge) {
+                    badge.textContent = `Başarıyla İletildi (${saat})`;
+                    badge.className = "px-2 py-0.5 rounded bg-emerald-500/30 text-emerald-200 text-[10px] font-bold";
+                }
+                if (serverRespTxt) {
+                    serverRespTxt.textContent = `✅ ${statusDetail} (${saat})`;
+                    serverRespTxt.className = "text-[11px] text-emerald-300 font-semibold mt-1";
+                }
+                showToast(`Kaza raporu ${targetEmail} adresine başarıyla iletildi!`, "success");
+            } else {
+                if (badge) {
+                    badge.textContent = `Localhost Engeli (${saat})`;
+                    badge.className = "px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 text-[10px] font-bold";
+                }
+                if (serverRespTxt) {
+                    serverRespTxt.textContent = `⚠️ ${statusDetail} Hemen sağdaki 'Gmail ile Gönder' butonuna tıklayarak 1 saniyede doğrudan Gmail üzerinden yollayabilirsiniz.`;
+                    serverRespTxt.className = "text-[11px] text-amber-300 font-semibold mt-1";
+                }
+                showToast("Yerel sunucu (Go Live) arka plan mailini engelledi; 'Gmail ile Gönder' butonunu kullanabilirsiniz.", "warning");
+            }
+        }
+
+        // =========================================================================
+        // 6. GEMINI AI ASİSTAN SOHBET MODÜLÜ
+        // =========================================================================
+        function toggleApiKeyBox() {
+            const box = document.getElementById("apiKeyBox");
+            box.classList.toggle("hidden");
+            if (!box.classList.contains("hidden")) {
+                document.getElementById("customApiKeyInput").value = activeApiKey;
+            }
+        }
+
+        function saveCustomApiKey() {
+            const val = document.getElementById("customApiKeyInput").value.trim();
+            activeApiKey = val;
+            safeSetStorage("parilti_gemini_key", val);
+            document.getElementById("apiKeyBox").classList.add("hidden");
+            document.getElementById("apiKeyStatusBadge").textContent = val ? "Gemini API Aktif" : "Yerel Asistan Aktif";
+            showToast(val ? "Gemini API anahtarı kaydedildi." : "Yerel akıllı asistan moduna geçildi.", "success");
+        }
+
+        function clearChatHistory() {
+            const container = document.getElementById("chatMessagesContainer");
+            container.innerHTML = `
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none px-4 py-2.5 text-xs text-slate-200 leading-relaxed max-w-3xl">
+                        Sohbet temizlendi. Anlık sensör mesafesini veya kaza sonrası prosedürleri sorabilirsiniz.
+                    </div>
+                </div>`;
+        }
+
+        function appendChatMessage(sender, text) {
+            const container = document.getElementById("chatMessagesContainer");
+            const wrapper = document.createElement("div");
+            if (sender === "user") {
+                wrapper.className = "flex items-start justify-end gap-2.5";
+                wrapper.innerHTML = `
+                    <div class="bg-cyan-600/25 border border-cyan-500/40 rounded-2xl rounded-tr-none px-4 py-2.5 text-xs text-cyan-100 leading-relaxed max-w-2xl">
+                        ${text}
+                    </div>`;
+            } else {
+                wrapper.className = "flex items-start gap-2.5";
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none px-4 py-2.5 text-xs text-slate-200 leading-relaxed max-w-3xl whitespace-pre-line">
+                        ${text}
+                    </div>`;
+            }
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function askQuickQuestion(q) {
+            document.getElementById("chatInput").value = q;
+            handleChatSubmit(new Event("submit"));
+        }
+
+        async function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById("chatInput");
+            const question = input.value.trim();
+            if (!question) return;
+
+            input.value = "";
+            appendChatMessage("user", question);
+
+            const qLower = question.toLowerCase();
+            if (!activeApiKey) {
+                let reply = "";
+                if (qLower.includes("sensör") || qLower.includes("analiz") || qLower.includes("mesafe")) {
+                    const durum = currentDistance <= 4 ? "ÇARPIŞMA ANINDA (Acil Durum)" :
+                                  currentDistance < 15 ? "KRİTİK TEHLİKE BÖLGESİNDE" :
+                                  currentDistance <= 50 ? "YAKLAŞMA UYARI BÖLGESİNDE" : "GÜVENLİ SEYİR MESAFESİNDE";
+                    reply = `📊 Anlık Telemetri Analizi:\n• HC-SR04 Ölçülen Mesafe: ${currentDistance} cm\n• Sistem Durumu: ${durum}\n• Amerikan Park Çıkışı: ${currentDistance < 15 ? "%100 Flaşör" : currentDistance <= 50 ? "Kademeli PWM Artışı" : "%30 Sabit Seyir"}`;
+                } else if (qLower.includes("tutanak") || qLower.includes("kaza")) {
+                    reply = `📝 Kaza Tespit Tutanağı Özeti:\n1. Yaralanma yoksa araçları hareket ettirmeden 4 cepheden ve plakalar net görünecek şekilde fotoğraflayın.\n2. Karşı tarafın ehliyet, ruhsat ve trafik sigortası poliçesinin fotoğrafını çekin.\n3. Kaza krokisini çizip her iki sürücü tarafından ıslak imzalı olarak tamamlayın.`;
+                } else {
+                    reply = `Şu anda HC-SR04 sensörümüz ${currentDistance} cm mesafe ölçmektedir. İsterseniz üstteki 'API Anahtarı' butonundan Gemini anahtarı ekleyebilir veya sensör/tutanak soruları sorabilirsiniz.`;
+                }
+                setTimeout(() => appendChatMessage("ai", reply), 250);
+                return;
+            }
+
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(activeApiKey)}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: `Sen '1x HC-SR04 Akıllı Park ve Amerikan Park Sistemi' araç asistanısın. Anlık sensör mesafesi: ${currentDistance} cm. Kısa, net ve Türkçe yanıt ver. Kullanıcı sorusu: ${question}`
+                            }]
+                        }]
+                    })
+                });
+                const data = await res.json();
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Yanıt alınamadı, lütfen API anahtarınızı kontrol edin.";
+                appendChatMessage("ai", text);
+            } catch (err) {
+                appendChatMessage("ai", "Gemini API bağlantısında hata oluştu; yerel telemetri modu aktif.");
+            }
+        }
+
+        // =========================================================================
+        // 7. YASAL SÖZLEŞMELER MODALI
+        // =========================================================================
+        const legalTexts = {
+            privacy: `<h3 class="text-base font-bold text-white">Gizlilik Politikası</h3><p>Parıltı San. ve Tic. A.Ş. tarafından geliştirilen 360° Akıllı Park & Amerikan Park Kontrol Paneli, ultrasonik mesafe verilerini yalnızca tarayıcı oturumu içerisinde işler. GPS konum verisi yalnızca çarpışma eşiği (≤ 4 cm) aşıldığında kullanıcının tanımladığı acil durum e-posta adresine bildirim göndermek amacıyla kullanılır.</p>`,
+            terms: `<h3 class="text-base font-bold text-white">Kullanım Koşulları</h3><p>Bu yazılım ve gömülü Arduino donanım prototipi sürücü destek ve eğitim amacıyla geliştirilmiştir. Sürücünün trafik kurallarına uyma ve çevreyi fiziksel olarak kontrol etme sorumluluğunu ortadan kaldırmaz.</p>`,
+            kvkk: `<h3 class="text-base font-bold text-white">KVKK Aydınlatma Metni</h3><p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında e-posta ve konum bilgileriniz harici bir veri tabanında depolanmaz; yalnızca yerel tarayıcı hafızasında (localStorage) saklanır ve istediğiniz an temizlenebilir.</p>`
+        };
+
+        function openLegalModal(tab) {
+            document.getElementById("legalModal").classList.remove("hidden");
+            switchLegalTab(tab);
+        }
+
+        function closeLegalModal() {
+            document.getElementById("legalModal").classList.add("hidden");
+        }
+
+        function switchLegalTab(tab) {
+            ["privacy", "terms", "kvkk"].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === tab
+                    ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 text-white cursor-pointer"
+                    : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer";
+            });
+            document.getElementById("legalModalBody").innerHTML = legalTexts[tab] || legalTexts.privacy;
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("alertEmailInput").value = savedAlertEmail;
+            applySingleDistance(120);
+        });
+    </script>
+</body>
+</html>
